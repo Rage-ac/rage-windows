@@ -1,0 +1,38 @@
+# Creates a release as a draft, by its tag. The files are uploaded and the draft is published
+# from the build machine (ship/github.ps1 in the product's own repository).
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag (v<version>)
+        required: true
+      title:
+        description: The release's title
+        required: true
+      prerelease:
+        description: A pre-release (beta)
+        type: boolean
+        default: false
+      notes:
+        description: The release notes (Markdown)
+        required: false
+        default: ''
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+          PRE: ${{ inputs.prerelease }}
+        run: |
+          printf '%s\n' "$NOTES" > notes.md
+          flags=(--draft --title "$TITLE" --notes-file notes.md --target "$GITHUB_SHA")
+          if [ "$PRE" = "true" ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${flags[@]}"
